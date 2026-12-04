@@ -1,14 +1,20 @@
 package com.codurance.training.tasks.domain;
 
 import java.util.Objects;
+import java.util.regex.Pattern;
 
 public final class IdentificadorTarea {
+    private static final Pattern FORMATO = Pattern.compile("[a-zA-Z0-9]+");
+
     private final String valor;
 
     public IdentificadorTarea(String valor) {
-        if (valor == null || valor.trim().isEmpty()) {
-            throw new IllegalArgumentException("El identificador no puede estar vacío.");
+        if (valor == null || !FORMATO.matcher(valor).matches()) {
+            throw new IllegalArgumentException(
+                    "El identificador debe contener solamente letras y números."
+            );
         }
+
         this.valor = valor;
     }
 

@@ -106,13 +106,39 @@ public final class TaskList {
         if (argumentos.startsWith("task ")) {
             String resto = argumentos.substring("task ".length()).trim();
             int separador = resto.indexOf(' ');
+
             if (separador < 1) {
-                out.println("Usage: add task <project name> <task description>");
+                out.println("Usage: add task <project> <description>");
                 return;
             }
+
             String proyecto = resto.substring(0, separador);
             String descripcion = resto.substring(separador + 1).trim();
-            gestor.agregarTarea(new NombreProyecto(proyecto), new DescripcionTarea(descripcion));
+
+            if (descripcion.startsWith("--id ")) {
+                String restoId = descripcion.substring("--id ".length()).trim();
+                int separadorId = restoId.indexOf(' ');
+
+                if (separadorId < 1) {
+                    out.println("Usage: add task <project> --id <ID> <description>");
+                    return;
+                }
+
+                String identificador = restoId.substring(0, separadorId);
+                String texto = restoId.substring(separadorId + 1).trim();
+
+                gestor.agregarTarea(
+                        new NombreProyecto(proyecto),
+                        new IdentificadorTarea(identificador),
+                        new DescripcionTarea(texto)
+                );
+                return;
+            }
+
+            gestor.agregarTarea(
+                    new NombreProyecto(proyecto),
+                    new DescripcionTarea(descripcion)
+            );
             return;
         }
         out.println("Unknown add command.");
@@ -134,7 +160,8 @@ public final class TaskList {
         out.println("Commands:");
         out.println("  show");
         out.println("  add project <project name>");
-        out.println("  add task <project name> <task description>");
+        out.println("  add task <project> <description>");
+        out.println("  add task <project> --id <ID> <description>");
         out.println("  check <task ID>");
         out.println("  uncheck <task ID>");
         out.println("  help");

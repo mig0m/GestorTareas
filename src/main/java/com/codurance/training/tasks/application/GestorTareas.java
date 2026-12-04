@@ -25,9 +25,27 @@ public final class GestorTareas {
             NombreProyecto nombreProyecto,
             DescripcionTarea descripcion
     ) {
+        agregarTarea(
+                nombreProyecto,
+                generador.siguiente(),
+                descripcion
+        );
+    }
+
+    public void agregarTarea(
+            NombreProyecto nombreProyecto,
+            IdentificadorTarea identificador,
+            DescripcionTarea descripcion
+    ) {
         Proyecto proyecto = buscarProyecto(nombreProyecto);
-        Tarea tarea = new Tarea(generador.siguiente(), descripcion);
-        proyecto.agregar(tarea);
+
+        if (buscarTarea(identificador) != null) {
+            throw new IllegalArgumentException(
+                    "Ya existe una tarea con ese identificador."
+            );
+        }
+
+        proyecto.agregar(new Tarea(identificador, descripcion));
     }
 
     public void marcarHecha(IdentificadorTarea identificador) {
