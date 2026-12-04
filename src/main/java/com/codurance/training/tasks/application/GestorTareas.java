@@ -1,12 +1,5 @@
 package com.codurance.training.tasks.application;
-
-import com.codurance.training.tasks.domain.DescripcionTarea;
-import com.codurance.training.tasks.domain.IdentificadorTarea;
-import com.codurance.training.tasks.domain.NombreProyecto;
-import com.codurance.training.tasks.domain.Proyecto;
-import com.codurance.training.tasks.domain.Proyectos;
-import com.codurance.training.tasks.domain.Tarea;
-import com.codurance.training.tasks.domain.Tareas;
+import com.codurance.training.tasks.domain.*;
 
 public final class GestorTareas {
     private final RepositorioProyectos repositorio;
@@ -87,5 +80,11 @@ public final class GestorTareas {
         }
 
         return tarea;
+    }
+    public void asignarPlazo(IdentificadorTarea identificador, Fecha fecha) {
+        buscarTareaObligatoria(identificador).asignarPlazo(fecha);
+    }
+    public void quitarPlazo(IdentificadorTarea identificador) {
+        buscarTareaObligatoria(identificador).quitarPlazo();
     }
 }

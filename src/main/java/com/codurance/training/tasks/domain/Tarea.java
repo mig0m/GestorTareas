@@ -4,6 +4,7 @@ public final class Tarea {
     private final IdentificadorTarea identificador;
     private final DescripcionTarea descripcion;
     private EstadoTarea estado;
+    private Plazo plazo;
 
     public Tarea(
             IdentificadorTarea identificador,
@@ -12,10 +13,10 @@ public final class Tarea {
         if (identificador == null || descripcion == null) {
             throw new IllegalArgumentException("Los datos de la tarea son obligatorios.");
         }
-
         this.identificador = identificador;
         this.descripcion = descripcion;
         this.estado = EstadoTarea.PENDIENTE;
+        this.plazo = Plazo.sinAsignar();
     }
 
     public IdentificadorTarea identificador() {
@@ -30,11 +31,23 @@ public final class Tarea {
         return estado;
     }
 
+    public Plazo plazo() {
+        return plazo;
+    }
+
     public void marcarHecha() {
         estado = EstadoTarea.HECHA;
     }
 
     public void marcarPendiente() {
         estado = EstadoTarea.PENDIENTE;
+    }
+
+    public void asignarPlazo(Fecha fecha) {
+        plazo = Plazo.conFecha(fecha);
+    }
+
+    public void quitarPlazo() {
+        plazo = Plazo.sinAsignar();
     }
 }

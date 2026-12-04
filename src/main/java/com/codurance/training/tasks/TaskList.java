@@ -9,6 +9,9 @@ import com.codurance.training.tasks.domain.Proyecto;
 import com.codurance.training.tasks.domain.Tarea;
 import com.codurance.training.tasks.infrastructure.GeneradorNumerico;
 import com.codurance.training.tasks.infrastructure.RepositorioProyectosEnMemoria;
+import com.codurance.training.tasks.domain.Fecha;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -79,6 +82,9 @@ public final class TaskList {
                 case "help":
                     ayuda();
                     break;
+                case "deadline":
+                    establecerPlazo(argumentos);
+                    break;
                 default:
                     out.printf("I don't know what the command \"%s\" is.%n", comando);
                     break;
@@ -130,6 +136,26 @@ public final class TaskList {
         out.println("  uncheck <task ID>");
         out.println("  help");
         out.println("  quit");
+        out.println("  deadline <ID> <YYYY-MM-DD|none>");
         out.println();
+    }
+
+    private void establecerPlazo(String argumentos) {
+        String[] partes = argumentos.split("\\s+");
+        if (partes.length != 2) {
+            out.println("Usage: deadline <ID> <YYYY-MM-DD|none>");
+            return;
+        }
+        IdentificadorTarea identificador = new IdentificadorTarea(partes[0]);
+        if (partes[1].equals("none")) {
+            gestor.quitarPlazo(identificador);
+            return;
+        }
+        try {
+            Fecha fecha = new Fecha(LocalDate.parse(partes[1]));
+            gestor.asignarPlazo(identificador, fecha);
+        } catch (DateTimeParseException exception) {
+            out.println("Invalid date. Use YYYY-MM-DD.");
+        }
     }
 }
