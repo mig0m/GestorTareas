@@ -88,6 +88,9 @@ public final class TaskList {
                 case "today":
                     mostrarTareasDeHoy();
                     break;
+                case "delete":
+                    gestor.eliminarTarea(new IdentificadorTarea(argumentos));
+                    break;
                 default:
                     out.printf("I don't know what the command \"%s\" is.%n", comando);
                     break;
@@ -164,6 +167,7 @@ public final class TaskList {
         out.println("  add task <project> --id <ID> <description>");
         out.println("  check <task ID>");
         out.println("  uncheck <task ID>");
+        out.println("  delete <ID>");
         out.println("  help");
         out.println("  quit");
         out.println("  deadline <ID> <YYYY-MM-DD|none>");

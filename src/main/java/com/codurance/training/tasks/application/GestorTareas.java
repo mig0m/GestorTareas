@@ -110,4 +110,17 @@ public final class GestorTareas {
     public Tareas tareasPendientesDe(Fecha fecha) {
         return repositorio.todos().todasLasTareas().pendientesConPlazo(fecha);
     }
+
+    public void eliminarTarea(IdentificadorTarea identificador) {
+        for (Proyecto proyecto : repositorio.todos()) {
+            if (proyecto.buscarTarea(identificador) != null) {
+                proyecto.eliminarTarea(identificador);
+                return;
+            }
+        }
+
+        throw new IllegalArgumentException(
+                "Could not find a task with an ID of " + identificador + "."
+        );
+    }
 }

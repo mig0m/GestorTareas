@@ -44,6 +44,12 @@ public final class Tareas implements Iterable<Tarea> {
         return resultado;
     }
 
+    public void eliminar(IdentificadorTarea identificador) {
+        elementos.removeIf(
+                tarea -> tarea.identificador().equals(identificador)
+        );
+    }
+
     @Override
     public Iterator<Tarea> iterator() {
         return new ArrayList<>(elementos).iterator();

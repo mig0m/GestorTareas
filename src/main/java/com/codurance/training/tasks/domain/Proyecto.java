@@ -28,4 +28,8 @@ public final class Proyecto {
     public Tarea buscarTarea(IdentificadorTarea identificador) {
         return tareas.buscar(identificador);
     }
+
+    public void eliminarTarea(IdentificadorTarea identificador) {
+        tareas.eliminar(identificador);
+    }
 }
