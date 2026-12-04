@@ -1,18 +1,41 @@
 package com.codurance.training.tasks;
 
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStreamReader;
-import java.io.PipedInputStream;
-import java.io.PipedOutputStream;
-import java.io.PrintWriter;
-import org.junit.After;
-import org.junit.Before;
 import org.junit.Test;
 
-import static java.lang.System.lineSeparator;
+import java.io.BufferedReader;
+import java.io.PrintWriter;
+import java.io.StringReader;
+import java.io.StringWriter;
+
 import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.containsString;
 
 public final class ApplicationTest {
+    @Test
+    public void debeCrearUnProyecto() {
+        String salida = ejecutar("add project Trabajo\n" + "show\n" + "quit\n");
+        assertThat(salida, containsString("Trabajo"));
+    }
+    @Test
+    public void debeCrearUnaTarea() {
+        String salida = ejecutar("add project Trabajo\n" + "add task Trabajo Preparar informe\n" + "show\n" + "quit\n");
+        assertThat(salida, containsString("Preparar informe"));
+    }
+    @Test
+    public void debeMarcarUnaTareaComoHecha() {
+        String salida = ejecutar("add project Trabajo\n" + "add task Trabajo Preparar informe\n" + "check 1\n" + "show\n" + "quit\n");
+        assertThat(salida, containsString("[x]"));
+    }
+    @Test
+    public void debeMostrarUnErrorSiElProyectoNoExiste() {
+        String salida = ejecutar("add task Inexistente Preparar informe\n" + "quit\n");
+        assertThat(salida, containsString("Could not find a project"));
+    }
+
+    private String ejecutar(String comandos) {
+        StringWriter salida = new StringWriter();
+        TaskList aplicacion = new TaskList(new BufferedReader(new StringReader(comandos)), new PrintWriter(salida, true));
+        aplicacion.run();
+        return salida.toString();
+    }
 }

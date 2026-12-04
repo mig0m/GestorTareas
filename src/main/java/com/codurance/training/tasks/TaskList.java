@@ -15,50 +15,65 @@ public final class TaskList {
     private final Map<String, List<Task>> tasks = new LinkedHashMap<>();
     private final BufferedReader in;
     private final PrintWriter out;
-
     private long lastId = 0;
 
-    public static void main(String[] args) throws Exception {
+    public static void main(String[] args) {
         new TaskList().run();
     }
 
     public TaskList() {
-        this.in = new BufferedReader(new InputStreamReader(System.in));
-        this.out = new PrintWriter(System.out);
+        this(new BufferedReader(new InputStreamReader(System.in)), new PrintWriter(System.out, true));
+    }
+
+    public TaskList(BufferedReader in, PrintWriter out) {
+        this.in = in;
+        this.out = out;
     }
 
     public void run() {
         while (true) {
             out.print("> ");
             out.flush();
+
             String command;
             try {
                 command = in.readLine();
-            } catch (IOException e) {
-                throw new RuntimeException(e);
+            } catch (IOException exception) {
+                throw new IllegalStateException(exception);
             }
-            if (command.equals(QUIT)) {
-                break;
+
+            if (command == null || command.equals(QUIT)) {
+                out.flush();
+                return;
             }
+
             execute(command);
+            out.flush();
         }
     }
 
     private void execute(String commandLine) {
         String[] commandRest = commandLine.split(" ", 2);
         String command = commandRest[0];
+
         switch (command) {
             case "show":
                 show();
                 break;
             case "add":
-                add(commandRest[1]);
+                if (commandRest.length > 1) {
+                    add(commandRest[1]);
+                }
                 break;
             case "check":
-                check(commandRest[1]);
+                if (commandRest.length > 1) {
+                    check(commandRest[1]);
+                }
                 break;
             case "uncheck":
-                uncheck(commandRest[1]);
+                if (commandRest.length > 1) {
+                    uncheck(commandRest[1]);
+                }
                 break;
             case "help":
                 help();
@@ -72,21 +87,32 @@ public final class TaskList {
     private void show() {
         for (Map.Entry<String, List<Task>> project : tasks.entrySet()) {
             out.println(project.getKey());
+
             for (Task task : project.getValue()) {
-                out.printf("    [%c] %d: %s%n", (task.isDone() ? 'x' : ' '), task.getId(), task.getDescription());
+                out.printf("    [%c] %d: %s%n", task.isDone() ? 'x' : ' ', task.getId(), task.getDescription());
             }
+
             out.println();
         }
     }
 
     private void add(String commandLine) {
         String[] subcommandRest = commandLine.split(" ", 2);
+
+        if (subcommandRest.length < 2) {
+            return;
+        }
+
         String subcommand = subcommandRest[0];
+
         if (subcommand.equals("project")) {
             addProject(subcommandRest[1]);
         } else if (subcommand.equals("task")) {
             String[] projectTask = subcommandRest[1].split(" ", 2);
-            addTask(projectTask[0], projectTask[1]);
+
+            if (projectTask.length == 2) {
+                addTask(projectTask[0], projectTask[1]);
+            }
         }
     }
 
@@ -96,12 +122,13 @@ public final class TaskList {
 
     private void addTask(String project, String description) {
         List<Task> projectTasks = tasks.get(project);
+
         if (projectTasks == null) {
-            out.printf("Could not find a project with the name \"%s\".", project);
-            out.println();
+            out.printf("Could not find a project with the name \"%s\".%n", project);
             return;
         }
-        projectTasks.add(new Task(nextId(), description, false));
+
+        projectTasks.add(new Task(++lastId, description, false));
     }
 
     private void check(String idString) {
@@ -113,17 +140,22 @@ public final class TaskList {
     }
 
     private void setDone(String idString, boolean done) {
-        int id = Integer.parseInt(idString);
-        for (Map.Entry<String, List<Task>> project : tasks.entrySet()) {
-            for (Task task : project.getValue()) {
-                if (task.getId() == id) {
-                    task.setDone(done);
-                    return;
+        try {
+            long id = Long.parseLong(idString);
+
+            for (List<Task> projectTasks : tasks.values()) {
+                for (Task task : projectTasks) {
+                    if (task.getId() == id) {
+                        task.setDone(done);
+                        return;
+                    }
                 }
             }
+
+            out.printf("Could not find a task with an ID of %s.%n", idString);
+        } catch (NumberFormatException exception) {
+            out.printf("Invalid task ID: %s.%n", idString);
         }
-        out.printf("Could not find a task with an ID of %d.", id);
-        out.println();
     }
 
     private void help() {
@@ -133,15 +165,11 @@ public final class TaskList {
         out.println("  add task <project name> <task description>");
         out.println("  check <task ID>");
         out.println("  uncheck <task ID>");
+        out.println("  help");
         out.println();
     }
 
     private void error(String command) {
-        out.printf("I don't know what the command \"%s\" is.", command);
-        out.println();
-    }
-
-    private long nextId() {
-        return ++lastId;
+        out.printf("I don't know what the command \"%s\" is.%n", command);
     }
 }
