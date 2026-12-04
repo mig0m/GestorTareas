@@ -3,18 +3,22 @@ package com.codurance.training.tasks.domain;
 public final class Tarea {
     private final IdentificadorTarea identificador;
     private final DescripcionTarea descripcion;
+    private final Fecha fechaCreacion;
     private EstadoTarea estado;
     private Plazo plazo;
 
     public Tarea(
             IdentificadorTarea identificador,
-            DescripcionTarea descripcion
+            DescripcionTarea descripcion,
+            Fecha fechaCreacion
     ) {
-        if (identificador == null || descripcion == null) {
+        if (identificador == null || descripcion == null || fechaCreacion == null) {
             throw new IllegalArgumentException("Los datos de la tarea son obligatorios.");
         }
+
         this.identificador = identificador;
         this.descripcion = descripcion;
+        this.fechaCreacion = fechaCreacion;
         this.estado = EstadoTarea.PENDIENTE;
         this.plazo = Plazo.sinAsignar();
     }
@@ -25,6 +29,10 @@ public final class Tarea {
 
     public DescripcionTarea descripcion() {
         return descripcion;
+    }
+
+    public Fecha fechaCreacion() {
+        return fechaCreacion;
     }
 
     public EstadoTarea estado() {

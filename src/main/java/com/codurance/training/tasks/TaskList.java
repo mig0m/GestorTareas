@@ -3,20 +3,21 @@ package com.codurance.training.tasks;
 import com.codurance.training.tasks.application.GestorTareas;
 import com.codurance.training.tasks.domain.DescripcionTarea;
 import com.codurance.training.tasks.domain.EstadoTarea;
+import com.codurance.training.tasks.domain.Fecha;
 import com.codurance.training.tasks.domain.IdentificadorTarea;
 import com.codurance.training.tasks.domain.NombreProyecto;
 import com.codurance.training.tasks.domain.Proyecto;
 import com.codurance.training.tasks.domain.Tarea;
+import com.codurance.training.tasks.domain.Tareas;
 import com.codurance.training.tasks.infrastructure.GeneradorNumerico;
 import com.codurance.training.tasks.infrastructure.RepositorioProyectosEnMemoria;
-import com.codurance.training.tasks.domain.Fecha;
 
-import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 
 public final class TaskList {
     private static final String QUIT = "quit";
@@ -70,17 +71,11 @@ public final class TaskList {
                 case "add":
                     agregar(argumentos);
                     break;
-                case "show":
-                    mostrar();
-                    break;
                 case "check":
                     gestor.marcarHecha(new IdentificadorTarea(argumentos));
                     break;
                 case "uncheck":
                     gestor.marcarPendiente(new IdentificadorTarea(argumentos));
-                    break;
-                case "help":
-                    ayuda();
                     break;
                 case "deadline":
                     establecerPlazo(argumentos);
@@ -90,6 +85,12 @@ public final class TaskList {
                     break;
                 case "delete":
                     gestor.eliminarTarea(new IdentificadorTarea(argumentos));
+                    break;
+                case "view":
+                    ver(argumentos);
+                    break;
+                case "help":
+                    ayuda();
                     break;
                 default:
                     out.printf("I don't know what the command \"%s\" is.%n", comando);
@@ -107,71 +108,33 @@ public final class TaskList {
             return;
         }
         if (argumentos.startsWith("task ")) {
-            String resto = argumentos.substring("task ".length()).trim();
-            int separador = resto.indexOf(' ');
-
-            if (separador < 1) {
-                out.println("Usage: add task <project> <description>");
-                return;
-            }
-
-            String proyecto = resto.substring(0, separador);
-            String descripcion = resto.substring(separador + 1).trim();
-
-            if (descripcion.startsWith("--id ")) {
-                String restoId = descripcion.substring("--id ".length()).trim();
-                int separadorId = restoId.indexOf(' ');
-
-                if (separadorId < 1) {
-                    out.println("Usage: add task <project> --id <ID> <description>");
-                    return;
-                }
-
-                String identificador = restoId.substring(0, separadorId);
-                String texto = restoId.substring(separadorId + 1).trim();
-
-                gestor.agregarTarea(
-                        new NombreProyecto(proyecto),
-                        new IdentificadorTarea(identificador),
-                        new DescripcionTarea(texto)
-                );
-                return;
-            }
-
-            gestor.agregarTarea(
-                    new NombreProyecto(proyecto),
-                    new DescripcionTarea(descripcion)
-            );
+            agregarTarea(argumentos.substring("task ".length()).trim());
             return;
         }
         out.println("Unknown add command.");
     }
 
-    private void mostrar() {
-        for (Proyecto proyecto : gestor.proyectos()) {
-            out.println(proyecto.nombre());
-            for (Tarea tarea : proyecto.tareas()) {
-                String marca = tarea.estado() == EstadoTarea.HECHA ? "x" : " ";
-
-                out.printf("    [%s] %s: %s%n", marca, tarea.identificador(), tarea.descripcion());
-            }
-            out.println();
+    private void agregarTarea(String argumentos) {
+        int separador = argumentos.indexOf(' ');
+        if (separador < 1) {
+            out.println("Usage: add task <project> <description>");
+            return;
         }
-    }
-
-    private void ayuda() {
-        out.println("Commands:");
-        out.println("  show");
-        out.println("  add project <project name>");
-        out.println("  add task <project> <description>");
-        out.println("  add task <project> --id <ID> <description>");
-        out.println("  check <task ID>");
-        out.println("  uncheck <task ID>");
-        out.println("  delete <ID>");
-        out.println("  help");
-        out.println("  quit");
-        out.println("  deadline <ID> <YYYY-MM-DD|none>");
-        out.println();
+        String proyecto = argumentos.substring(0, separador);
+        String descripcion = argumentos.substring(separador + 1).trim();
+        if (descripcion.startsWith("--id ")) {
+            String restoId = descripcion.substring("--id ".length()).trim();
+            int separadorId = restoId.indexOf(' ');
+            if (separadorId < 1) {
+                out.println("Usage: add task <project> --id <ID> <description>");
+                return;
+            }
+            String identificador = restoId.substring(0, separadorId);
+            String texto = restoId.substring(separadorId + 1).trim();
+            gestor.agregarTarea(new NombreProyecto(proyecto), new IdentificadorTarea(identificador), new DescripcionTarea(texto));
+            return;
+        }
+        gestor.agregarTarea(new NombreProyecto(proyecto), new DescripcionTarea(descripcion));
     }
 
     private void establecerPlazo(String argumentos) {
@@ -195,8 +158,55 @@ public final class TaskList {
 
     private void mostrarTareasDeHoy() {
         Fecha hoy = new Fecha(LocalDate.now());
-        for (Tarea tarea : gestor.tareasPendientesDe(hoy)) {
-            out.printf("    [ ] %s: %s%n", tarea.identificador(), tarea.descripcion());
+        mostrarLista(gestor.tareasPendientesDe(hoy), false);
+    }
+
+    private void ver(String argumentos) {
+        if (argumentos.equals("by date")) {
+            mostrarLista(gestor.tareasPorFecha(), true);
+        } else if (argumentos.equals("by deadline")) {
+            mostrarLista(gestor.tareasPorPlazo(), true);
+        } else if (argumentos.equals("by project")) {
+            mostrarPorProyecto();
+        } else {
+            out.println("Usage: view by date, view by deadline or view by project.");
         }
+    }
+
+    private void mostrarPorProyecto() {
+        for (Proyecto proyecto : gestor.proyectos()) {
+            out.println(proyecto.nombre());
+            mostrarLista(proyecto.tareas(), true);
+            out.println();
+        }
+    }
+
+    private void mostrarLista(Tareas tareas, boolean mostrarFechas) {
+        for (Tarea tarea : tareas) {
+            String marca = tarea.estado() == EstadoTarea.HECHA ? "x" : " ";
+            out.printf("    [%s] %s: %s", marca, tarea.identificador(), tarea.descripcion());
+            if (mostrarFechas) {
+                out.printf(" (fecha: %s, plazo: %s)", tarea.fechaCreacion(), tarea.plazo());
+            }
+            out.println();
+        }
+    }
+
+    private void ayuda() {
+        out.println("Commands:");
+        out.println("  add project <project name>");
+        out.println("  add task <project name> <task description>");
+        out.println("  add task <project name> --id <ID> <task description>");
+        out.println("  check <task ID>");
+        out.println("  uncheck <task ID>");
+        out.println("  deadline <ID> <YYYY-MM-DD|none>");
+        out.println("  today");
+        out.println("  delete <ID>");
+        out.println("  view by date");
+        out.println("  view by deadline");
+        out.println("  view by project");
+        out.println("  help");
+        out.println("  quit");
+        out.println();
     }
 }
