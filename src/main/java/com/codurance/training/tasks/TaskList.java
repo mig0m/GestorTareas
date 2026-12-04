@@ -1,21 +1,26 @@
 package com.codurance.training.tasks;
 
+import com.codurance.training.tasks.application.GestorTareas;
+import com.codurance.training.tasks.domain.DescripcionTarea;
+import com.codurance.training.tasks.domain.EstadoTarea;
+import com.codurance.training.tasks.domain.IdentificadorTarea;
+import com.codurance.training.tasks.domain.NombreProyecto;
+import com.codurance.training.tasks.domain.Proyecto;
+import com.codurance.training.tasks.domain.Tarea;
+import com.codurance.training.tasks.infrastructure.GeneradorNumerico;
+import com.codurance.training.tasks.infrastructure.RepositorioProyectosEnMemoria;
+
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 public final class TaskList {
     private static final String QUIT = "quit";
 
-    private final Map<String, List<Task>> tasks = new LinkedHashMap<>();
     private final BufferedReader in;
     private final PrintWriter out;
-    private long lastId = 0;
+    private final GestorTareas gestor;
 
     public static void main(String[] args) {
         new TaskList().run();
@@ -28,137 +33,95 @@ public final class TaskList {
     public TaskList(BufferedReader in, PrintWriter out) {
         this.in = in;
         this.out = out;
+        this.gestor = new GestorTareas(new RepositorioProyectosEnMemoria(), new GeneradorNumerico());
     }
 
     public void run() {
         while (true) {
             out.print("> ");
             out.flush();
-
             String command;
             try {
                 command = in.readLine();
             } catch (IOException exception) {
                 throw new IllegalStateException(exception);
             }
-
             if (command == null || command.equals(QUIT)) {
                 out.flush();
                 return;
             }
-
-            execute(command);
+            execute(command.trim());
             out.flush();
         }
     }
 
     private void execute(String commandLine) {
-        String[] commandRest = commandLine.split(" ", 2);
-        String command = commandRest[0];
-
-        switch (command) {
-            case "show":
-                show();
-                break;
-            case "add":
-                if (commandRest.length > 1) {
-                    add(commandRest[1]);
-                }
-                break;
-            case "check":
-                if (commandRest.length > 1) {
-                    check(commandRest[1]);
-                }
-                break;
-            case "uncheck":
-                if (commandRest.length > 1) {
-                    uncheck(commandRest[1]);
-                }
-                break;
-            case "help":
-                help();
-                break;
-            default:
-                error(command);
-                break;
+        if (commandLine.isEmpty()) {
+            return;
+        }
+        String[] partes = commandLine.split("\\s+", 2);
+        String comando = partes[0];
+        String argumentos = partes.length > 1 ? partes[1] : "";
+        try {
+            switch (comando) {
+                case "add":
+                    agregar(argumentos);
+                    break;
+                case "show":
+                    mostrar();
+                    break;
+                case "check":
+                    gestor.marcarHecha(new IdentificadorTarea(argumentos));
+                    break;
+                case "uncheck":
+                    gestor.marcarPendiente(new IdentificadorTarea(argumentos));
+                    break;
+                case "help":
+                    ayuda();
+                    break;
+                default:
+                    out.printf("I don't know what the command \"%s\" is.%n", comando);
+                    break;
+            }
+        } catch (IllegalArgumentException exception) {
+            out.println(exception.getMessage());
         }
     }
 
-    private void show() {
-        for (Map.Entry<String, List<Task>> project : tasks.entrySet()) {
-            out.println(project.getKey());
-
-            for (Task task : project.getValue()) {
-                out.printf("    [%c] %d: %s%n", task.isDone() ? 'x' : ' ', task.getId(), task.getDescription());
+    private void agregar(String argumentos) {
+        if (argumentos.startsWith("project ")) {
+            String nombre = argumentos.substring("project ".length()).trim();
+            gestor.crearProyecto(new NombreProyecto(nombre));
+            return;
+        }
+        if (argumentos.startsWith("task ")) {
+            String resto = argumentos.substring("task ".length()).trim();
+            int separador = resto.indexOf(' ');
+            if (separador < 1) {
+                out.println("Usage: add task <project name> <task description>");
+                return;
             }
+            String proyecto = resto.substring(0, separador);
+            String descripcion = resto.substring(separador + 1).trim();
+            gestor.agregarTarea(new NombreProyecto(proyecto), new DescripcionTarea(descripcion));
+            return;
+        }
+        out.println("Unknown add command.");
+    }
 
+    private void mostrar() {
+        for (Proyecto proyecto : gestor.proyectos()) {
+            out.println(proyecto.nombre());
+            for (Tarea tarea : proyecto.tareas()) {
+                String marca = tarea.estado() == EstadoTarea.HECHA ? "x" : " ";
+
+                out.printf("    [%s] %s: %s%n", marca, tarea.identificador(), tarea.descripcion());
+            }
             out.println();
         }
     }
 
-    private void add(String commandLine) {
-        String[] subcommandRest = commandLine.split(" ", 2);
-
-        if (subcommandRest.length < 2) {
-            return;
-        }
-
-        String subcommand = subcommandRest[0];
-
-        if (subcommand.equals("project")) {
-            addProject(subcommandRest[1]);
-        } else if (subcommand.equals("task")) {
-            String[] projectTask = subcommandRest[1].split(" ", 2);
-
-            if (projectTask.length == 2) {
-                addTask(projectTask[0], projectTask[1]);
-            }
-        }
-    }
-
-    private void addProject(String name) {
-        tasks.put(name, new ArrayList<Task>());
-    }
-
-    private void addTask(String project, String description) {
-        List<Task> projectTasks = tasks.get(project);
-
-        if (projectTasks == null) {
-            out.printf("Could not find a project with the name \"%s\".%n", project);
-            return;
-        }
-
-        projectTasks.add(new Task(++lastId, description, false));
-    }
-
-    private void check(String idString) {
-        setDone(idString, true);
-    }
-
-    private void uncheck(String idString) {
-        setDone(idString, false);
-    }
-
-    private void setDone(String idString, boolean done) {
-        try {
-            long id = Long.parseLong(idString);
-
-            for (List<Task> projectTasks : tasks.values()) {
-                for (Task task : projectTasks) {
-                    if (task.getId() == id) {
-                        task.setDone(done);
-                        return;
-                    }
-                }
-            }
-
-            out.printf("Could not find a task with an ID of %s.%n", idString);
-        } catch (NumberFormatException exception) {
-            out.printf("Invalid task ID: %s.%n", idString);
-        }
-    }
-
-    private void help() {
+    private void ayuda() {
         out.println("Commands:");
         out.println("  show");
         out.println("  add project <project name>");
@@ -166,10 +129,7 @@ public final class TaskList {
         out.println("  check <task ID>");
         out.println("  uncheck <task ID>");
         out.println("  help");
+        out.println("  quit");
         out.println();
-    }
-
-    private void error(String command) {
-        out.printf("I don't know what the command \"%s\" is.%n", command);
     }
 }

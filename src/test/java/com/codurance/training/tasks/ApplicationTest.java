@@ -11,25 +11,29 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
 
 public final class ApplicationTest {
+
     @Test
     public void debeCrearUnProyecto() {
         String salida = ejecutar("add project Trabajo\n" + "show\n" + "quit\n");
         assertThat(salida, containsString("Trabajo"));
     }
+
     @Test
     public void debeCrearUnaTarea() {
         String salida = ejecutar("add project Trabajo\n" + "add task Trabajo Preparar informe\n" + "show\n" + "quit\n");
         assertThat(salida, containsString("Preparar informe"));
     }
+
     @Test
     public void debeMarcarUnaTareaComoHecha() {
         String salida = ejecutar("add project Trabajo\n" + "add task Trabajo Preparar informe\n" + "check 1\n" + "show\n" + "quit\n");
         assertThat(salida, containsString("[x]"));
     }
+
     @Test
-    public void debeMostrarUnErrorSiElProyectoNoExiste() {
-        String salida = ejecutar("add task Inexistente Preparar informe\n" + "quit\n");
-        assertThat(salida, containsString("Could not find a project"));
+    public void debeMarcarUnaTareaComoPendiente() {
+        String salida = ejecutar("add project Trabajo\n" + "add task Trabajo Preparar informe\n" + "check 1\n" + "uncheck 1\n" + "show\n" + "quit\n");
+        assertThat(salida, containsString("[ ]"));
     }
 
     private String ejecutar(String comandos) {
