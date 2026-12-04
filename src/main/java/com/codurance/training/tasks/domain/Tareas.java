@@ -31,6 +31,19 @@ public final class Tareas implements Iterable<Tarea> {
         return null;
     }
 
+    public Tareas pendientesConPlazo(Fecha fecha) {
+        Tareas resultado = new Tareas();
+
+        for (Tarea tarea : elementos) {
+            if (tarea.estado() == EstadoTarea.PENDIENTE
+                    && tarea.plazo().coincideCon(fecha) == Coincidencia.SI) {
+                resultado.agregar(tarea);
+            }
+        }
+
+        return resultado;
+    }
+
     @Override
     public Iterator<Tarea> iterator() {
         return new ArrayList<>(elementos).iterator();

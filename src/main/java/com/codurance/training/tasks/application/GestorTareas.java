@@ -81,10 +81,15 @@ public final class GestorTareas {
 
         return tarea;
     }
+
     public void asignarPlazo(IdentificadorTarea identificador, Fecha fecha) {
         buscarTareaObligatoria(identificador).asignarPlazo(fecha);
     }
     public void quitarPlazo(IdentificadorTarea identificador) {
         buscarTareaObligatoria(identificador).quitarPlazo();
+    }
+
+    public Tareas tareasPendientesDe(Fecha fecha) {
+        return repositorio.todos().todasLasTareas().pendientesConPlazo(fecha);
     }
 }

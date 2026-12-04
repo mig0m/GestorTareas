@@ -10,9 +10,9 @@ import com.codurance.training.tasks.domain.Tarea;
 import com.codurance.training.tasks.infrastructure.GeneradorNumerico;
 import com.codurance.training.tasks.infrastructure.RepositorioProyectosEnMemoria;
 import com.codurance.training.tasks.domain.Fecha;
+
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
-
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -85,6 +85,9 @@ public final class TaskList {
                 case "deadline":
                     establecerPlazo(argumentos);
                     break;
+                case "today":
+                    mostrarTareasDeHoy();
+                    break;
                 default:
                     out.printf("I don't know what the command \"%s\" is.%n", comando);
                     break;
@@ -156,6 +159,13 @@ public final class TaskList {
             gestor.asignarPlazo(identificador, fecha);
         } catch (DateTimeParseException exception) {
             out.println("Invalid date. Use YYYY-MM-DD.");
+        }
+    }
+
+    private void mostrarTareasDeHoy() {
+        Fecha hoy = new Fecha(LocalDate.now());
+        for (Tarea tarea : gestor.tareasPendientesDe(hoy)) {
+            out.printf("    [ ] %s: %s%n", tarea.identificador(), tarea.descripcion());
         }
     }
 }
